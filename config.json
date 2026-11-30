@@ -1,0 +1,24 @@
+{
+  "mqtt": {
+    "host": "localhost",
+    "port": 1883,
+    "topic_prefix": "thermostats"
+  },
+  "periods": {
+    "sample_s": 2.0,
+    "statistics_s": 10.0,
+    "history_size": 10,
+    "coap_retry_s": 5.0,
+    "coap_silence_s": 6.0,
+    "coap_sync_s": 1.0,
+    "command_timeout_s": 1.0
+  },
+  "collector": {
+    "http_host": "0.0.0.0",
+    "http_port": 7070,
+    "data_dir": "data",
+    "devices_csv": "devices.csv",
+    "telemetry_csv": "telemetry.csv",
+    "actuator_csv": "actuator.csv"
+  }
+}
