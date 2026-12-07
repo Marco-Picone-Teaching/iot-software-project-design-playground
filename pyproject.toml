@@ -1,7 +1,7 @@
 [project]
-name = "iot-software-design-playground"
+name = "iot-software-project-design-playground"
 version = "0.1.0"
-description = "IoT Software Design Playground - two emulated thermostats (MQTT and CoAP) and a Data Collector & Manager"
+description = "IoT Software Project Design Playground - two emulated thermostats (MQTT and CoAP) and a Data Collector & Manager"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

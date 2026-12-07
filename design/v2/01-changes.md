@@ -249,7 +249,7 @@ sequenceDiagram
 
     DC->>B: SUBSCRIBE thermostats/+/telemetry
     T->>B: PUBLISH thermostats/thermostat-001/actuator, QoS 1, retained<br/>{"state": "OFF", "timestamp": 1764410000.0}
-    Note over DC: thermostat-001 registered (C-14)
+    Note over DC: thermostat-001 registered
     DC->>B: SUBSCRIBE thermostats/thermostat-001/actuator, QoS 1
     B-->>DC: {"state": "OFF", "timestamp": 1764410000.0} (retained)
     loop every 2 s

@@ -139,7 +139,7 @@ wheels = [
 ]
 
 [[package]]
-name = "iot-software-design-playground"
+name = "iot-software-project-design-playground"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
