@@ -28,7 +28,7 @@ from smart_thermostat.thermostat.thermostat import Thermostat
 class CoapThermostatProcess:
     """ Serves the CoAP resources of one thermostat and samples it every 2 s in the same event loop, until Ctrl+C """
 
-    def __init__(self, config: SystemConfig, device_id: str, host: str = "127.0.0.1", port: int = 5683) -> None:
+    def __init__(self, config: SystemConfig, device_id: str, host: str, port: int) -> None:
         self.config: SystemConfig = config
         self.device_id: str = device_id
         self.host: str = host

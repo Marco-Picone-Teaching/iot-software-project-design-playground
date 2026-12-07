@@ -7,7 +7,7 @@ import aiocoap
 from aiocoap.protocol import BlockwiseRequest
 
 from smart_thermostat.codec.json_message_codec import JsonMessageCodec
-from smart_thermostat.codec.senml_temperature_codec import SenmlTemperatureCodec
+from smart_thermostat.codec.senml_message_codec import SenmlMessageCodec
 from smart_thermostat.collector.data_collector import DataCollector
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -16,25 +16,24 @@ logger: logging.Logger = logging.getLogger(__name__)
 class CoapCollectorObserver:
     """
     Observes the two resources of one registered CoAP thermostat at `base_uri` (C-04, C-05) and passes every
-    notification to the collector (QR-03; see design/02-design.md, "The Observation of a Registered CoAP
-    Thermostat"). It is started and stopped by CoapObservationManager, which creates one observer per registered CoAP
-    thermostat:
+    notification to the collector (QR-03; SWD.6.5). It is started and stopped by CoapObservationManager, which
+    creates one observer per registered CoAP thermostat:
     - if the thermostat is not reachable, or an observation ends, it observes again after `retry_s` seconds;
     - /temperature is notified every 2 s: if nothing arrives for `silence_s` seconds (e.g., the thermostat was
       restarted and no longer knows its observers), the observation is considered lost and started again.
-    Invalid payloads, and data of a thermostat that is no longer registered, are logged and discarded (FR-07).
+    Invalid payloads, and data of a thermostat that is no longer registered, are logged and discarded (FR-13).
     """
 
     PROTOCOL: str = "CoAP"
 
-    def __init__(self, collector: DataCollector, device_id: str, base_uri: str, retry_s: float = 5.0,
-                 silence_s: float = 6.0) -> None:
+    def __init__(self, collector: DataCollector, device_id: str, base_uri: str, retry_s: float,
+                 silence_s: float) -> None:
         self.collector: DataCollector = collector
         self.device_id: str = device_id
         self.base_uri: str = base_uri
         self.retry_s: float = retry_s
         self.silence_s: float = silence_s
-        self.senml_codec: SenmlTemperatureCodec = SenmlTemperatureCodec()
+        self.senml_codec: SenmlMessageCodec = SenmlMessageCodec()
         self.json_codec: JsonMessageCodec = JsonMessageCodec()
 
     async def observe_forever(self, context: aiocoap.Context) -> None:
@@ -57,7 +56,7 @@ class CoapCollectorObserver:
         pending: BlockwiseRequest = context.request(request)
         try:
             self.handle(path, await pending.response)          # the current representation
-            notifications = aiter(pending.observation)          # then one notification per change
+            notifications = aiter(pending.observation)          # then one notification per status
             while True:
                 try:
                     notification: aiocoap.Message = await asyncio.wait_for(anext(notifications), silence_s)
@@ -81,7 +80,7 @@ class CoapCollectorObserver:
                         raise ValueError(f"SenML device {measurement.device_id} is not {self.device_id}")
                     self.collector.add_measurement(measurement, self.PROTOCOL)
             else:
-                self.collector.add_actuator_change(
-                    self.json_codec.decode_actuator_change(self.device_id, message.payload), self.PROTOCOL)
+                self.collector.add_actuator_status(
+                    self.json_codec.decode_actuator_status(self.device_id, message.payload), self.PROTOCOL)
         except ValueError as error:
             logger.warning("invalid payload from %s%s discarded: %s", self.base_uri, path, error)

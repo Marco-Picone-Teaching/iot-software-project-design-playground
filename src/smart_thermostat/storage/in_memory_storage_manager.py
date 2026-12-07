@@ -3,9 +3,8 @@
 import threading
 from collections import deque
 
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.device_description import DeviceDescription
-from smart_thermostat.model.storage_info import StorageInfo
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 from smart_thermostat.model.temperature_statistics import TemperatureStatistics
 from smart_thermostat.storage.storage_manager import StorageManager
@@ -14,14 +13,14 @@ from smart_thermostat.storage.storage_manager import StorageManager
 class InMemoryStorageManager(StorageManager):
     """
     Dictionaries indexed by device id. For each device it keeps only the last `capacity` temperatures and actuator
-    changes (the oldest are dropped) and the latest statistics. Everything is lost when the process stops.
+    statuses (the oldest are dropped) and the latest statistics. Everything is lost when the process stops.
     """
 
-    def __init__(self, capacity: int = 10) -> None:
+    def __init__(self, capacity: int) -> None:
         self.capacity: int = capacity
         self._devices: dict[str, DeviceDescription] = {}
         self._measurements: dict[str, deque[TemperatureMeasurement]] = {}
-        self._actuator_changes: dict[str, deque[ActuatorChange]] = {}
+        self._actuator_statuses: dict[str, deque[ActuatorStatus]] = {}
         self._statistics: dict[str, TemperatureStatistics] = {}
         self._lock: threading.Lock = threading.Lock()
 
@@ -52,13 +51,13 @@ class InMemoryStorageManager(StorageManager):
         with self._lock:
             return list(self._measurements.get(device_id, []))[-count:] if count > 0 else []
 
-    def store_actuator_change(self, change: ActuatorChange) -> None:
+    def store_actuator_status(self, status: ActuatorStatus) -> None:
         with self._lock:
-            self._actuator_changes.setdefault(change.device_id, deque(maxlen=self.capacity)).append(change)
+            self._actuator_statuses.setdefault(status.device_id, deque(maxlen=self.capacity)).append(status)
 
-    def get_actuator_changes(self, device_id: str, count: int) -> list[ActuatorChange]:
+    def get_actuator_statuses(self, device_id: str, count: int) -> list[ActuatorStatus]:
         with self._lock:
-            return list(self._actuator_changes.get(device_id, []))[-count:] if count > 0 else []
+            return list(self._actuator_statuses.get(device_id, []))[-count:] if count > 0 else []
 
     def store_statistics(self, statistics: TemperatureStatistics) -> None:
         with self._lock:
@@ -67,7 +66,3 @@ class InMemoryStorageManager(StorageManager):
     def get_latest_statistics(self, device_id: str) -> TemperatureStatistics | None:
         with self._lock:
             return self._statistics.get(device_id)
-
-    def get_storage_info(self) -> dict[str, StorageInfo]:
-        """ Nothing is kept in files """
-        return {}

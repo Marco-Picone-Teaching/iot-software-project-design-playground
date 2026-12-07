@@ -2,7 +2,7 @@
 
 from smart_thermostat.coap.actuator_resource import ActuatorResource
 from smart_thermostat.coap.temperature_resource import TemperatureResource
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 from smart_thermostat.thermostat.thermostat_publisher import ThermostatPublisher
 
@@ -20,5 +20,5 @@ class CoapThermostatPublisher(ThermostatPublisher):
     def publish_telemetry(self, measurement: TemperatureMeasurement) -> None:
         self.temperature_resource.update(measurement)
 
-    def publish_actuator_change(self, change: ActuatorChange) -> None:
-        self.actuator_resource.update(change)
+    def publish_actuator_status(self, status: ActuatorStatus) -> None:
+        self.actuator_resource.update(status)

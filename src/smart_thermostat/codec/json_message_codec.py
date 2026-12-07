@@ -2,10 +2,10 @@
 Plain JSON messages (they are not telemetry, so they are not SenML):
 
     command           {"command": "WARM"}                            (OFF, WARM or COLD)
-    actuator change   {"state": "WARM", "timestamp": 1764410000.0}
+    actuator status   {"state": "WARM", "timestamp": 1764410000.0}
     thermostat        {"id": "thermostat-002", "protocol": "CoAP", "uri": "coap://127.0.0.1:5683"}
 
-The device id is not inside the commands and the actuator changes: it is in the MQTT topic, in the CoAP server
+The device id is not inside the commands and the actuator statuses: it is in the MQTT topic, in the CoAP server
 address or in the URL. It is inside the description of a thermostat, sent to register it (C-14).
 """
 
@@ -14,13 +14,13 @@ import re
 from typing import Any
 from urllib.parse import SplitResult, urlsplit
 
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.actuator_state import ActuatorState
 from smart_thermostat.model.device_description import DeviceDescription
 
 
 class JsonMessageCodec:
-    """ Encodes and decodes commands, actuator changes and descriptions of thermostats """
+    """ Encodes and decodes commands, actuator statuses and descriptions of thermostats """
 
     MEDIA_TYPE: str = "application/json"
     DEVICE_ID_PATTERN: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]{1,64}")    # it becomes an MQTT topic level
@@ -37,19 +37,19 @@ class JsonMessageCodec:
             raise ValueError(f"unknown command: {command!r}")
         return ActuatorState(command)
 
-    def actuator_change_to_dict(self, change: ActuatorChange) -> dict[str, Any]:
-        return {"state": change.state.value, "timestamp": change.timestamp}
+    def actuator_status_to_dict(self, status: ActuatorStatus) -> dict[str, Any]:
+        return {"state": status.state.value, "timestamp": status.timestamp}
 
-    def encode_actuator_change(self, change: ActuatorChange) -> str:
-        return json.dumps(self.actuator_change_to_dict(change))
+    def encode_actuator_status(self, status: ActuatorStatus) -> str:
+        return json.dumps(self.actuator_status_to_dict(status))
 
-    def decode_actuator_change(self, device_id: str, text: str | bytes | bytearray) -> ActuatorChange:
+    def decode_actuator_status(self, device_id: str, text: str | bytes | bytearray) -> ActuatorStatus:
         message: dict[str, Any] = self._load_object(text)
         state: Any = message.get("state")
         timestamp: Any = message.get("timestamp")
         if state not in [item.value for item in ActuatorState] or not isinstance(timestamp, (int, float)):
-            raise ValueError(f"invalid actuator change: {message}")
-        return ActuatorChange(device_id, ActuatorState(state), float(timestamp))
+            raise ValueError(f"invalid actuator status: {message}")
+        return ActuatorStatus(device_id, ActuatorState(state), float(timestamp))
 
     def device_to_dict(self, device: DeviceDescription) -> dict[str, Any]:
         return {"id": device.device_id, "protocol": device.protocol, "uri": device.uri}

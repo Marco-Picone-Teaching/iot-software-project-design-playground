@@ -1,4 +1,4 @@
-""" Actuation client of the CoAP thermostat: sends commands (C-06) and observes the actuator (C-05) """
+""" Command tool of the CoAP thermostat: sends commands (C-06) and observes the actuator (C-05) """
 
 import asyncio
 import time
@@ -8,24 +8,24 @@ import aiocoap
 from aiocoap.protocol import BlockwiseRequest
 
 from smart_thermostat.codec.json_message_codec import JsonMessageCodec
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.actuator_state import ActuatorState
 
 
-class CoapActuationClient:
+class CoapCommandTool:
     """
-    PUT /actuator to send a command; observe /actuator and call `on_change` at every notification.
+    PUT /actuator to send a command; observe /actuator and call `on_status` at every notification.
 
     The answer 2.04 means that the command was accepted, not that the state changed: the change is confirmed by the
-    notification of C-05. confirm() waits for that state (FR-15, QR-01).
+    notification of C-05. confirm() waits for that state (FR-22, QR-01).
     """
 
     def __init__(self, context: aiocoap.Context, device_id: str, base_uri: str,
-                 on_change: Callable[[ActuatorChange], None]) -> None:
+                 on_status: Callable[[ActuatorStatus], None]) -> None:
         self.context: aiocoap.Context = context
         self.device_id: str = device_id
         self.base_uri: str = base_uri
-        self.on_change: Callable[[ActuatorChange], None] = on_change
+        self.on_status: Callable[[ActuatorStatus], None] = on_status
         self.codec: JsonMessageCodec = JsonMessageCodec()
         self.state: ActuatorState | None = None    # the last state notified by the thermostat, None if unknown
         self._sent_at: float = 0.0
@@ -68,9 +68,9 @@ class CoapActuationClient:
         if not message.code.is_successful():
             return
         try:
-            change: ActuatorChange = self.codec.decode_actuator_change(self.device_id, message.payload)
+            status: ActuatorStatus = self.codec.decode_actuator_status(self.device_id, message.payload)
         except ValueError:
             return
-        self.state = change.state
+        self.state = status.state
         self._changed.set()
-        self.on_change(change)
+        self.on_status(status)

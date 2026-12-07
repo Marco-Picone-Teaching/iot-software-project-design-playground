@@ -8,12 +8,11 @@ from typing import Any
 class SystemConfig:
     """
     The values shared by the whole system (broker, periods, HTTP API, files), read at start-up from `config.json`
-    (see design/02-design.md, "Files Read and Written by the System"). The processes never write the file. A missing
-    file, a missing key or a value of the wrong type raises ValueError: the process does not start with a partial
-    configuration.
+    (ADR-0008, SWD.2.3). The processes never write the file. A missing file, a missing key or a value of the wrong
+    type raises ValueError: the process does not start with a partial configuration.
 
     The identity of each thermostat (its id and, for CoAP, its address) is not here: it is given on the command line
-    of its process, because the system has any number of thermostats (ADR-0011).
+    of its process, because the system has any number of thermostats (ADR-0009).
     """
 
     DEFAULT_PATH: Path = Path("config.json")
@@ -23,18 +22,18 @@ class SystemConfig:
                  coap_retry_s: float, coap_silence_s: float, coap_sync_s: float, command_timeout_s: float,
                  http_host: str, http_port: int, data_dir: Path, devices_csv: str, telemetry_csv: str,
                  actuator_csv: str) -> None:
-        # MQTT broker (MQTT thermostats, Data Collector & Manager, MQTT actuation clients)
+        # MQTT broker (MQTT thermostats, Data Collector & Manager, MQTT command tools)
         self.broker_host: str = broker_host
         self.broker_port: int = broker_port
         self.topic_prefix: str = topic_prefix
         # periods and sizes
         self.sample_period_s: float = sample_period_s            # a temperature sample every 2 s (FR-02)
-        self.statistics_period_s: float = statistics_period_s    # statistics every 10 s (FR-08)
-        self.history_size: int = history_size                    # last 10 values (FR-08, FR-09, FR-10)
+        self.statistics_period_s: float = statistics_period_s    # statistics every 10 s (FR-14)
+        self.history_size: int = history_size                    # last 10 values (FR-14, FR-16, FR-17)
         self.coap_retry_s: float = coap_retry_s                  # new CoAP observation after 5 s (QR-03)
         self.coap_silence_s: float = coap_silence_s              # CoAP observation lost after 6 s of silence (QR-03)
-        self.coap_sync_s: float = coap_sync_s                    # observations follow the registrations (FR-18)
-        self.command_timeout_s: float = command_timeout_s        # confirmation of a command within 1 s (FR-15, QR-01)
+        self.coap_sync_s: float = coap_sync_s                    # observations follow the registrations (FR-11)
+        self.command_timeout_s: float = command_timeout_s        # confirmation of a command within 1 s (FR-22, QR-01)
         # Data Collector & Manager
         self.http_host: str = http_host
         self.http_port: int = http_port

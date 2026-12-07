@@ -4,19 +4,18 @@
 class MqttTopics:
     """
     <prefix>/<device_id>/telemetry   temperature, SenML+JSON     thermostat -> collector         (C-01)
-    <prefix>/<device_id>/actuator    actuator change, JSON       thermostat -> collector, client (C-02)
+    <prefix>/<device_id>/actuator    actuator status, JSON       thermostat -> collector, client (C-02)
     <prefix>/<device_id>/command     command, JSON               client -> thermostat            (C-03)
 
     Use ANY_DEVICE as device_id to subscribe to the topic of every thermostat (e.g. thermostats/+/telemetry).
     """
 
-    DEFAULT_PREFIX: str = "thermostats"
     ANY_DEVICE: str = "+"
     TELEMETRY: str = "telemetry"
     ACTUATOR: str = "actuator"
     COMMAND: str = "command"
 
-    def __init__(self, prefix: str = DEFAULT_PREFIX) -> None:
+    def __init__(self, prefix: str) -> None:
         self.prefix: str = prefix
 
     def telemetry(self, device_id: str) -> str:

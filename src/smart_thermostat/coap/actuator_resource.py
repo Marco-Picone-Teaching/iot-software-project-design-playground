@@ -7,7 +7,7 @@ import aiocoap.resource as resource
 from aiocoap.numbers import ContentFormat
 
 from smart_thermostat.codec.json_message_codec import JsonMessageCodec
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.actuator_state import ActuatorState
 from smart_thermostat.thermostat.thermostat import Thermostat
 
@@ -17,7 +17,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 class ActuatorResource(resource.ObservableResource):
     """
     GET /actuator (observable)
-        2.05 Content, application/json: {"state": "WARM", "timestamp": ...}, the latest actuator change
+        2.05 Content, application/json: {"state": "WARM", "timestamp": ...}, the latest actuator status
     PUT /actuator     body {"command": "OFF" | "WARM" | "COLD"}
         2.04 Changed       the command was accepted (also when the state was already the requested one)
         4.00 Bad Request   the body is not a valid command
@@ -30,17 +30,17 @@ class ActuatorResource(resource.ObservableResource):
         super().__init__()
         self.codec: JsonMessageCodec = JsonMessageCodec()
         self.thermostat: Thermostat | None = None    # set by ThermostatCoapSite.connect()
-        self.latest: ActuatorChange | None = None
+        self.latest: ActuatorStatus | None = None
 
-    def update(self, change: ActuatorChange) -> None:
-        """ Store the new actuator change and notify the observers """
-        self.latest = change
+    def update(self, status: ActuatorStatus) -> None:
+        """ Store the new actuator status and notify the observers """
+        self.latest = status
         self.updated_state()
 
     async def render_get(self, request: aiocoap.Message) -> aiocoap.Message:
         if self.latest is None:
             return aiocoap.Message(code=aiocoap.SERVICE_UNAVAILABLE)
-        payload: bytes = self.codec.encode_actuator_change(self.latest).encode("utf-8")
+        payload: bytes = self.codec.encode_actuator_status(self.latest).encode("utf-8")
         return aiocoap.Message(code=aiocoap.CONTENT, payload=payload, content_format=self.JSON_FORMAT)
 
     async def render_put(self, request: aiocoap.Message) -> aiocoap.Message:

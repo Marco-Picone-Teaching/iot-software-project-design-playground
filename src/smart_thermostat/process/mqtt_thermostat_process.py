@@ -7,17 +7,16 @@ and register each one in the collector (C-14) with the same id.
 
 import argparse
 import logging
-import threading
+import time
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
 
 from smart_thermostat.config.system_config import SystemConfig
-from smart_thermostat.mqtt.mqtt_client_factory import MqttClientFactory
+from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 from smart_thermostat.mqtt.mqtt_command_handler import MqttCommandHandler
 from smart_thermostat.mqtt.mqtt_thermostat_publisher import MqttThermostatPublisher
 from smart_thermostat.mqtt.mqtt_topics import MqttTopics
-from smart_thermostat.thermostat.periodic_sampler import PeriodicSampler
 from smart_thermostat.thermostat.temperature_model import TemperatureModel
 from smart_thermostat.thermostat.thermostat import Thermostat
 
@@ -31,24 +30,25 @@ class MqttThermostatProcess:
 
     def run(self) -> None:
         topics: MqttTopics = MqttTopics(self.config.topic_prefix)
-        client: mqtt.Client = MqttClientFactory().create(self.device_id)
+        client: mqtt.Client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=self.device_id)
         thermostat: Thermostat = Thermostat(self.device_id, TemperatureModel(), MqttThermostatPublisher(client, topics))
         MqttCommandHandler(thermostat, topics).attach(client)
-        sampler: PeriodicSampler = PeriodicSampler(thermostat, self.config.sample_period_s)
 
         # connect_async + loop_start: Paho connects in background and reconnects automatically if the broker restarts
         client.connect_async(self.config.broker_host, self.config.broker_port)
         client.loop_start()
         thermostat.announce_state()    # retained: the collector and the clients learn the initial state
-        sampler.start()
         logging.info("%s running on mqtt://%s:%d (Ctrl+C to stop)", self.device_id, self.config.broker_host,
                      self.config.broker_port)
         try:
-            threading.Event().wait()    # wait forever, until Ctrl+C
+            while True:
+                # Paho runs in its own thread: the main thread measures every 2 s, until Ctrl+C
+                measurement: TemperatureMeasurement = thermostat.measure()
+                logging.info("%s: %.2f C (%s)", self.device_id, measurement.temperature, thermostat.state.value)
+                time.sleep(self.config.sample_period_s)
         except KeyboardInterrupt:
             pass
         finally:
-            sampler.stop()
             client.disconnect()
             client.loop_stop()
 

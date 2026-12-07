@@ -18,7 +18,7 @@ from typing import Any
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 
 
-class SenmlTemperatureCodec:
+class SenmlMessageCodec:
     """ Encodes and decodes SenML+JSON packs of temperature measurements of ONE thermostat """
 
     MEDIA_TYPE: str = "application/senml+json"

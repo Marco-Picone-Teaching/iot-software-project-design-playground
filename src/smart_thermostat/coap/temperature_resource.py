@@ -4,7 +4,7 @@ import aiocoap
 import aiocoap.resource as resource
 from aiocoap.numbers import ContentFormat
 
-from smart_thermostat.codec.senml_temperature_codec import SenmlTemperatureCodec
+from smart_thermostat.codec.senml_message_codec import SenmlMessageCodec
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 
 
@@ -17,11 +17,11 @@ class TemperatureResource(resource.ObservableResource):
     """
 
     # Content-Format 110 (application/senml+json). Careful: ContentFormat.SENML is 112, the CBOR version of SenML
-    SENML_JSON_FORMAT: ContentFormat = ContentFormat.by_media_type(SenmlTemperatureCodec.MEDIA_TYPE)
+    SENML_JSON_FORMAT: ContentFormat = ContentFormat.by_media_type(SenmlMessageCodec.MEDIA_TYPE)
 
     def __init__(self) -> None:
         super().__init__()
-        self.codec: SenmlTemperatureCodec = SenmlTemperatureCodec()
+        self.codec: SenmlMessageCodec = SenmlMessageCodec()
         self.latest: TemperatureMeasurement | None = None
 
     def update(self, measurement: TemperatureMeasurement) -> None:

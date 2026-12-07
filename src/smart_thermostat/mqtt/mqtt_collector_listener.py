@@ -1,4 +1,4 @@
-""" The MQTT input of the Data Collector & Manager: telemetry and actuator changes of every thermostat (C-01, C-02) """
+""" The MQTT input of the Data Collector & Manager: telemetry and actuator statuses of every thermostat (C-01, C-02) """
 
 import logging
 from typing import Any
@@ -6,9 +6,9 @@ from typing import Any
 import paho.mqtt.client as mqtt
 
 from smart_thermostat.codec.json_message_codec import JsonMessageCodec
-from smart_thermostat.codec.senml_temperature_codec import SenmlTemperatureCodec
+from smart_thermostat.codec.senml_message_codec import SenmlMessageCodec
 from smart_thermostat.collector.data_collector import DataCollector
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 from smart_thermostat.mqtt.mqtt_topics import MqttTopics
 
@@ -19,16 +19,16 @@ class MqttCollectorListener:
     """
     Subscribes to <prefix>/+/telemetry and <prefix>/+/actuator and passes every valid message to the collector.
     Invalid messages (not SenML, wrong unit, device in the payload different from the topic, ...) are logged and
-    discarded (FR-07).
+    discarded (FR-13).
     """
 
     PROTOCOL: str = "MQTT"
     QOS: int = 1
 
-    def __init__(self, collector: DataCollector, topics: MqttTopics | None = None) -> None:
+    def __init__(self, collector: DataCollector, topics: MqttTopics) -> None:
         self.collector: DataCollector = collector
-        self.topics: MqttTopics = topics if topics is not None else MqttTopics()
-        self.senml_codec: SenmlTemperatureCodec = SenmlTemperatureCodec()
+        self.topics: MqttTopics = topics
+        self.senml_codec: SenmlMessageCodec = SenmlMessageCodec()
         self.json_codec: JsonMessageCodec = JsonMessageCodec()
 
     def attach(self, client: mqtt.Client) -> None:
@@ -51,8 +51,8 @@ class MqttCollectorListener:
                     self._check_device(measurement, device_id)
                     self.collector.add_measurement(measurement, self.PROTOCOL)
             elif kind == MqttTopics.ACTUATOR:
-                change: ActuatorChange = self.json_codec.decode_actuator_change(device_id, message.payload)
-                self.collector.add_actuator_change(change, self.PROTOCOL)
+                status: ActuatorStatus = self.json_codec.decode_actuator_status(device_id, message.payload)
+                self.collector.add_actuator_status(status, self.PROTOCOL)
         except ValueError as error:
             logger.warning("invalid message on %s discarded: %s", message.topic, error)
 

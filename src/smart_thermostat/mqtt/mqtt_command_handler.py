@@ -21,9 +21,9 @@ class MqttCommandHandler:
 
     COMMAND_QOS: int = 1
 
-    def __init__(self, thermostat: Thermostat, topics: MqttTopics | None = None) -> None:
+    def __init__(self, thermostat: Thermostat, topics: MqttTopics) -> None:
         self.thermostat: Thermostat = thermostat
-        self.topics: MqttTopics = topics if topics is not None else MqttTopics()
+        self.topics: MqttTopics = topics
         self.codec: JsonMessageCodec = JsonMessageCodec()
 
     def attach(self, client: mqtt.Client) -> None:

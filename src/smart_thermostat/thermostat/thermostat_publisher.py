@@ -1,6 +1,6 @@
-""" Where a thermostat sends its telemetry and its actuator changes """
+""" Where a thermostat sends its telemetry and its actuator statuses """
 
-from smart_thermostat.model.actuator_change import ActuatorChange
+from smart_thermostat.model.actuator_status import ActuatorStatus
 from smart_thermostat.model.temperature_measurement import TemperatureMeasurement
 
 
@@ -13,5 +13,5 @@ class ThermostatPublisher:
     def publish_telemetry(self, measurement: TemperatureMeasurement) -> None:
         raise NotImplementedError
 
-    def publish_actuator_change(self, change: ActuatorChange) -> None:
+    def publish_actuator_status(self, status: ActuatorStatus) -> None:
         raise NotImplementedError
